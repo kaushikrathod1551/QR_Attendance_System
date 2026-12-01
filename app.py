@@ -11,15 +11,25 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "local-development-key-change-later")
 
 
+
 def get_db():
-    return pymysql.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="qr_attendance_db",
-        port=3306,
-        cursorclass=pymysql.cursors.DictCursor
-    )
+    db_host = os.environ.get("DB_HOST", "localhost")
+
+    connection_settings = {
+        "host": db_host,
+        "user": os.environ.get("DB_USER", "root"),
+        "password": os.environ.get("DB_PASSWORD", ""),
+        "database": os.environ.get("DB_NAME", "qr_attendance_db"),
+        "port": int(os.environ.get("DB_PORT", "3306")),
+        "cursorclass": pymysql.cursors.DictCursor
+    }
+
+    # TiDB Cloud requires SSL
+    if db_host != "localhost":
+        connection_settings["ssl"] = {"ssl": True}
+
+    return pymysql.connect(**connection_settings)
+
 
 
 def create_tables():
