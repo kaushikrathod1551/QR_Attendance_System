@@ -428,11 +428,22 @@ def dashboard():
         <a href="/logout">Logout</a>
         """, username=session["username"], students=students)
 
-    return f"""
+   
+    return render_template_string("""
     <h1>Student Dashboard</h1>
-    <p>Welcome, {session['username']}!</p>
+    <h2>Welcome, {{ username }}!</h2>
+
+    <p>Your Role: Student</p>
+
+    <br>
+    <a href="/scan_qr">
+        <button>Scan QR Attendance</button>
+    </a>
+
+    <br><br>
     <a href="/logout">Logout</a>
-    """
+    """, username=session["username"])
+
 
 
 
