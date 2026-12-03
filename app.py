@@ -134,12 +134,25 @@ def create_tables():
     connection.close()
 
 
+
 @app.route("/")
 def home():
     return render_template_string("""
-    <h1>QR Code Attendance System</h1>
-    <a href="/login">Login</a> |
-    <a href="/register">Student Registration</a>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>QR Attendance System</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    </head>
+    <body>
+        <div class="container">
+            <h1>QR Code Attendance System</h1>
+            <a href="/login">Login</a> |
+            <a href="/register">Student Registration</a>
+        </div>
+    </body>
+    </html>
     """)
 
 
@@ -217,43 +230,57 @@ def register():
                 cursor.close()
                 connection.close()
 
+    
     return render_template_string("""
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Registration</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
         <h2>Student Registration</h2>
 
         <p style="color:green;">{{ message }}</p>
 
         <form method="POST">
             Student Name:
-            <input name="student_name" required><br><br>
+            <input name="student_name" required>
 
             Enrollment:
-            <input name="enrollment" required><br><br>
+            <input name="enrollment" required>
 
             Email:
-            <input type="email" name="email" required><br><br>
+            <input type="email" name="email" required>
 
             Username:
-            <input name="username" required><br><br>
+            <input name="username" required>
 
             Password:
-            <input type="password" name="password" required><br><br>
+            <input type="password" name="password" required>
 
             Select Classroom:
             <select name="classroom_id" required>
                 <option value="">Select Classroom</option>
                 {% for room in classrooms %}
-                <option value="{{ room.id }}">
-                    {{ room.classroom_name }}
-                </option>
+                <option value="{{ room.id }}">{{ room.classroom_name }}</option>
                 {% endfor %}
             </select>
 
-            <br><br>
             <button type="submit">Register</button>
         </form>
 
+        <br>
         <a href="/">Home</a>
-    """, message=message, classrooms=classrooms)
+        <br><br>
+        <a href="/login">Login</a>
+    </div>
+</body>
+</html>
+""", message=message, classrooms=classrooms)
+
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -287,21 +314,43 @@ def login():
         message = "Invalid username or password."
 
     return render_template_string("""
-    <h2>Login</h2>
-    <p style="color:red;">{{ message }}</p>
-    <form method="POST">
-        Username: <input name="username" required><br><br>
-        Password: <input type="password" name="password" required><br><br>
-        Role:
-        <select name="role">
-            <option value="student">Student</option>
-            <option value="admin">Admin</option>
-            <option value="teacher">Teacher</option>
-        </select><br><br>
-        <button type="submit">Login</button>
-    </form>
-    <a href="/register">Student Registration</a>
-    """, message=message)
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login - QR Attendance</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h2>Login</h2>
+
+        <p style="color:red;">{{ message }}</p>
+
+        <form method="POST">
+            Username:
+            <input name="username" required>
+
+            Password:
+            <input type="password" name="password" required>
+
+            Role:
+            <select name="role">
+                <option value="student">Student</option>
+                <option value="admin">Admin</option>
+                <option value="teacher">Teacher</option>
+            </select>
+
+            <button type="submit">Login</button>
+        </form>
+
+        <br>
+        <a href="/register">Student Registration</a>
+    </div>
+</body>
+</html>
+""", message=message)
+
 
 
 @app.route("/admin_teacher_report")
@@ -328,33 +377,45 @@ def admin_teacher_report():
     cursor.close()
     connection.close()
 
+    
     return render_template_string("""
-        <h1>Teacher Report</h1>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Teacher Report</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    </head>
+    <body>
+        <div class="container">
+            <h1>Teacher Report</h1>
 
-        <table border="1" cellpadding="10">
-            <tr>
-                <th>Teacher Name</th>
-                <th>Username</th>
-                <th>Assigned Classroom</th>
-            </tr>
+            <table>
+                <tr>
+                    <th>Teacher Name</th>
+                    <th>Username</th>
+                    <th>Assigned Classroom</th>
+                </tr>
 
-            {% for teacher in teachers %}
-            <tr>
-                <td>{{ teacher.teacher_name }}</td>
-                <td>{{ teacher.username }}</td>
-                <td>{{ teacher.classroom_name }}</td>
-            </tr>
-            {% endfor %}
-        </table>
+                {% for teacher in teachers %}
+                <tr>
+                    <td>{{ teacher.teacher_name }}</td>
+                    <td>{{ teacher.username }}</td>
+                    <td>{{ teacher.classroom_name }}</td>
+                </tr>
+                {% endfor %}
+            </table>
 
-        {% if not teachers %}
-            <p>No teachers found.</p>
-        {% endif %}
+            {% if not teachers %}
+                <p>No teachers found.</p>
+            {% endif %}
 
-        <br>
-        <a href="/dashboard">Back to Dashboard</a>
+            <br>
+            <a href="/dashboard">Back to Dashboard</a>
+        </div>
+    </body>
+    </html>
     """, teachers=teachers)
-
 
 
 @app.route("/add_classroom", methods=["GET", "POST"])
@@ -387,21 +448,37 @@ def add_classroom():
             cursor.close()
             connection.close()
 
+    
     return render_template_string("""
-        <h1>Add Classroom</h1>
-        <p>{{ message }}</p>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Add Classroom</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    </head>
+    <body>
+        <div class="container">
+            <h1>Add Classroom</h1>
 
-        <form method="POST">
-            Classroom Name:
-            <input name="classroom_name"
-                   placeholder="Example: Room 101"
-                   required>
-            <br><br>
-            <button type="submit">Add Classroom</button>
-        </form>
+            <p>{{ message }}</p>
 
-        <a href="/dashboard">Back to Dashboard</a>
+            <form method="POST">
+                Classroom Name:
+                <input name="classroom_name"
+                       placeholder="Example: Room 101"
+                       required>
+
+                <button type="submit">Add Classroom</button>
+            </form>
+
+            <br>
+            <a href="/dashboard">Back to Dashboard</a>
+        </div>
+    </body>
+    </html>
     """, message=message)
+
 
 
 
@@ -448,34 +525,50 @@ def add_teacher():
     cursor.close()
     connection.close()
 
+    
     return render_template_string("""
-        <h1>Add Teacher</h1>
-        <p>{{ message }}</p>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Add Teacher</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    </head>
+    <body>
+        <div class="container">
+            <h1>Add Teacher</h1>
 
-        <form method="POST">
-            Teacher Name:
-            <input name="teacher_name" required><br><br>
+            <p>{{ message }}</p>
 
-            Username:
-            <input name="username" required><br><br>
+            <form method="POST">
+                Teacher Name:
+                <input name="teacher_name" required>
 
-            Password:
-            <input type="password" name="password" required><br><br>
+                Username:
+                <input name="username" required>
 
-            Classroom:
-            <select name="classroom_id" required>
-                {% for room in classrooms %}
-                <option value="{{ room.id }}">
-                    {{ room.classroom_name }}
-                </option>
-                {% endfor %}
-            </select><br><br>
+                Password:
+                <input type="password" name="password" required>
 
-            <button type="submit">Add Teacher</button>
-        </form>
+                Classroom:
+                <select name="classroom_id" required>
+                    {% for room in classrooms %}
+                    <option value="{{ room.id }}">
+                        {{ room.classroom_name }}
+                    </option>
+                    {% endfor %}
+                </select>
 
-        <a href="/dashboard">Back to Dashboard</a>
+                <button type="submit">Add Teacher</button>
+            </form>
+
+            <br>
+            <a href="/dashboard">Back to Dashboard</a>
+        </div>
+    </body>
+    </html>
     """, message=message, classrooms=classrooms)
+
 
 
 
@@ -489,7 +582,7 @@ def generate_qr():
     if request.method == "POST":
         session_id = str(uuid.uuid4())
         created_at = datetime.now()
-        expires_at = created_at + timedelta(minutes=5)
+        expires_at = created_at + timedelta(minutes=2)
 
         connection = get_db()
         cursor = connection.cursor()
@@ -509,21 +602,37 @@ def generate_qr():
 
         message = "QR Code Generated Successfully!"
 
+    
     return render_template_string("""
-        <h1>Generate Attendance QR Code</h1>
-        <p style="color:green;">{{ message }}</p>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Generate Attendance QR Code</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    </head>
+    <body>
+        <div class="container">
+            <h1>Generate Attendance QR Code</h1>
 
-        <form method="POST">
-            <button type="submit">Generate QR Code</button>
-        </form>
+            <p style="color:green;">{{ message }}</p>
 
-        {% if message %}
+            <form method="POST">
+                <button type="submit">Generate QR Code</button>
+            </form>
+
+            {% if message %}
+                <br>
+                <img src="/static/attendance_qr.png"
+                     width="250"
+                     alt="Attendance QR Code">
+            {% endif %}
+
             <br>
-            <img src="/static/attendance_qr.png" width="250">
-            <p>QR Code expires in 5 minutes.</p>
-        {% endif %}
-
-        <br><a href="/dashboard">Back to Dashboard</a>
+            <a href="/dashboard">Back to Dashboard</a>
+        </div>
+    </body>
+    </html>
     """, message=message)
 
 
@@ -564,36 +673,50 @@ def teacher_attendance_report():
     cursor.close()
     connection.close()
 
+    
     return render_template_string("""
-        <h1>My Attendance Report</h1>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>My Attendance Report</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    </head>
+    <body>
+        <div class="container">
+            <h1>My Attendance Report</h1>
 
-        <table border="1" cellpadding="10">
-            <tr>
-                <th>Student Name</th>
-                <th>Enrollment</th>
-                <th>Classroom</th>
-                <th>Date</th>
-                <th>Time</th>
-            </tr>
+            <table>
+                <tr>
+                    <th>Student Name</th>
+                    <th>Enrollment</th>
+                    <th>Classroom</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                </tr>
 
-            {% for record in records %}
-            <tr>
-                <td>{{ record.student_name }}</td>
-                <td>{{ record.enrollment }}</td>
-                <td>{{ record.classroom_name }}</td>
-                <td>{{ record.attendance_date }}</td>
-                <td>{{ record.attendance_time }}</td>
-            </tr>
-            {% endfor %}
-        </table>
+                {% for record in records %}
+                <tr>
+                    <td>{{ record.student_name }}</td>
+                    <td>{{ record.enrollment }}</td>
+                    <td>{{ record.classroom_name }}</td>
+                    <td>{{ record.attendance_date }}</td>
+                    <td>{{ record.attendance_time }}</td>
+                </tr>
+                {% endfor %}
+            </table>
 
-        {% if not records %}
-            <p>No attendance records found.</p>
-        {% endif %}
+            {% if not records %}
+                <p>No attendance records found.</p>
+            {% endif %}
 
-        <br>
-        <a href="/dashboard">Back to Dashboard</a>
+            <br>
+            <a href="/dashboard">Back to Dashboard</a>
+        </div>
+    </body>
+    </html>
     """, records=records)
+
 
 
 
@@ -654,35 +777,49 @@ def teacher_generate_qr():
     cursor.close()
     connection.close()
 
+    
     return render_template_string("""
-        <h1>Start Classroom Attendance</h1>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Generate Attendance QR</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    </head>
+    <body>
+        <div class="container">
+            <h1>Start Classroom Attendance</h1>
 
-        <p style="color:green;">{{ message }}</p>
+            <p style="color:green;">{{ message }}</p>
 
-        <form method="POST">
-            <label>Select Classroom:</label>
+            <form method="POST">
+                <label>Select Classroom:</label>
 
-            <select name="classroom_id" required>
-                <option value="">Select Classroom</option>
-                {% for room in classrooms %}
-                    <option value="{{ room.id }}">
-                        {{ room.classroom_name }}
-                    </option>
-                {% endfor %}
-            </select>
+                <select name="classroom_id" required>
+                    <option value="">Select Classroom</option>
+                    {% for room in classrooms %}
+                        <option value="{{ room.id }}">
+                            {{ room.classroom_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <button type="submit">Generate QR Code</button>
+            </form>
+
+            {% if qr_image %}
+                <br>
+                <h2>Your Attendance QR Code</h2>
+                <img src="{{ qr_image }}" width="250" alt="Attendance QR Code">
+            {% endif %}
 
             <br><br>
-            <button type="submit">Generate QR Code</button>
-        </form>
-
-        {% if qr_image %}
-            <br>
-            <img src="{{ qr_image }}" width="250">
-        {% endif %}
-
-        <br>
-        <a href="/dashboard">Back to Dashboard</a>
+            <a href="/dashboard">Back to Dashboard</a>
+        </div>
+    </body>
+    </html>
     """, message=message, qr_image=qr_image, classrooms=classrooms)
+
 @app.route("/mark_attendance")
 def mark_attendance():
     if "user_id" not in session or session.get("role") != "student":
@@ -780,39 +917,52 @@ def attendance_report():
     cursor.close()
     connection.close()
 
+    
     return render_template_string("""
-        <h1>Attendance Report</h1>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Attendance Report</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    </head>
+    <body>
+        <div class="container">
+            <h1>Attendance Report</h1>
 
-        <table border="1" cellpadding="10">
-            <tr>
-                <th>Student Name</th>
-                <th>Enrollment</th>
-                <th>Username</th>
-                <th>Classroom</th>
-                <th>Teacher Name</th>
-                <th>Date</th>
-                <th>Time</th>
-            </tr>
+            <table>
+                <tr>
+                    <th>Student Name</th>
+                    <th>Enrollment</th>
+                    <th>Username</th>
+                    <th>Classroom</th>
+                    <th>Teacher Name</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                </tr>
 
-            {% for record in records %}
-            <tr>
-                <td>{{ record.student_name }}</td>
-                <td>{{ record.enrollment }}</td>
-                <td>{{ record.username }}</td>
-                <td>{{ record.classroom_name or 'N/A' }}</td>
-                <td>{{ record.teacher_name or 'N/A' }}</td>
-                <td>{{ record.attendance_date }}</td>
-                <td>{{ record.attendance_time }}</td>
-            </tr>
-            {% endfor %}
-        </table>
+                {% for record in records %}
+                <tr>
+                    <td>{{ record.student_name }}</td>
+                    <td>{{ record.enrollment }}</td>
+                    <td>{{ record.username }}</td>
+                    <td>{{ record.classroom_name or 'N/A' }}</td>
+                    <td>{{ record.teacher_name or 'N/A' }}</td>
+                    <td>{{ record.attendance_date }}</td>
+                    <td>{{ record.attendance_time }}</td>
+                </tr>
+                {% endfor %}
+            </table>
 
-        {% if not records %}
-            <p>No Attendance Records Found.</p>
-        {% endif %}
+            {% if not records %}
+                <p>No Attendance Records Found.</p>
+            {% endif %}
 
-        <br>
-        <a href="/dashboard">Back to Dashboard</a>
+            <br>
+            <a href="/dashboard">Back to Dashboard</a>
+        </div>
+    </body>
+    </html>
     """, records=records)
 
 
@@ -846,57 +996,71 @@ def dashboard():
         cursor.close()
         connection.close()
 
+        
         return render_template_string("""
-            <h1>Admin Dashboard</h1>
-            <p>Welcome, {{ username }}!</p>
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Admin Dashboard</title>
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+            </head>
+            <body>
+                <div class="container">
+                    <h1>Admin Dashboard</h1>
+                    <p>Welcome, {{ username }}!</p>
 
-            <br>
-            <a href="/add_classroom">Add Classroom</a>
+                    <br>
+                    <a href="/add_classroom">Add Classroom</a>
 
-            <br><br>
-            <a href="/classroom_report">
-                <button>View Classroom Report</button>
-            </a>
+                    <br><br>
+                    <a href="/classroom_report">
+                        <button>View Classroom Report</button>
+                    </a>
 
-            <br><br>
-            <a href="/add_teacher">Add Teacher</a>
+                    <br><br>
+                    <a href="/add_teacher">Add Teacher</a>
 
-            <br><br>
-            <a href="/admin_teacher_report">
-                <button>View Teacher Report</button>
-            </a>
+                    <br><br>
+                    <a href="/admin_teacher_report">
+                        <button>View Teacher Report</button>
+                    </a>
 
-            <br><br>
-            <a href="/generate_qr">Generate Attendance QR Code</a>
+                    <br><br>
+                    <a href="/generate_qr">Generate Attendance QR Code</a>
 
-            <h2>Registered Students</h2>
+                    <h2>Registered Students</h2>
 
-            <table border="1" cellpadding="10">
-                <tr>
-                    <th>Student Name</th>
-                    <th>Enrollment</th>
-                    <th>Email</th>
-                    <th>Username</th>
-                    <th>Classroom</th>
-                </tr>
+                    <table>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Enrollment</th>
+                            <th>Email</th>
+                            <th>Username</th>
+                            <th>Classroom</th>
+                        </tr>
 
-                {% for student in students %}
-                <tr>
-                    <td>{{ student.student_name }}</td>
-                    <td>{{ student.enrollment }}</td>
-                    <td>{{ student.email }}</td>
-                    <td>{{ student.username }}</td>
-                    <td>{{ student.classroom_name or 'Not Assigned' }}</td>
-                </tr>
-                {% endfor %}
-            </table>
+                        {% for student in students %}
+                        <tr>
+                            <td>{{ student.student_name }}</td>
+                            <td>{{ student.enrollment }}</td>
+                            <td>{{ student.email }}</td>
+                            <td>{{ student.username }}</td>
+                            <td>{{ student.classroom_name or 'Not Assigned' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </table>
 
-            <br><br>
-            <a href="/attendance_report">View Attendance Report</a>
+                    <br><br>
+                    <a href="/attendance_report">View Attendance Report</a>
 
-            <br><br>
-            <a href="/logout">Logout</a>
-        """, username=session["username"], students=students)
+                    <br><br>
+                    <a href="/logout">Logout</a>
+                </div>
+            </body>
+            </html>
+            """, username=session["username"], students=students)
+
 
     # TEACHER DASHBOARD
     if session["role"] == "teacher":
@@ -919,38 +1083,64 @@ def dashboard():
         if not teacher:
             return "Teacher record not found!"
 
+        
         return render_template_string("""
-            <h1>Teacher Dashboard</h1>
-            <h2>Welcome, {{ teacher.teacher_name }}!</h2>
-            <p>Classroom: {{ teacher.classroom_name }}</p>
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Teacher Dashboard</title>
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+        </head>
+        <body>
+            <div class="container">
+                <h1>Teacher Dashboard</h1>
+                <h2>Welcome, {{ teacher.teacher_name }}!</h2>
+                <p>Classroom: {{ teacher.classroom_name }}</p>
+
+                <br>
+                <a href="/teacher_generate_qr">
+                    <button>Start Attendance</button>
+                </a>
+
+                <br><br>
+                <a href="/teacher_attendance_report">
+                    <button>View Attendance Report</button>
+                </a>
+
+                <br><br>
+                <a href="/logout">Logout</a>
+            </div>
+        </body>
+        </html>
+        """, teacher=teacher)
+
+    # STUDENT DASHBOARD
+    
+    return render_template_string("""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Student Dashboard</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    </head>
+    <body>
+        <div class="container">
+            <h1>Student Dashboard</h1>
+            <h2>Welcome, {{ username }}!</h2>
+            <p>Your Role: Student</p>
 
             <br>
-            <a href="/teacher_generate_qr">
-                <button>Start Attendance</button>
-            </a>
-
-            <br><br>
-            <a href="/teacher_attendance_report">
-                <button>View Attendance Report</button>
+            <a href="/scan_qr">
+                <button>Scan QR Attendance</button>
             </a>
 
             <br><br>
             <a href="/logout">Logout</a>
-        """, teacher=teacher)
-
-    # STUDENT DASHBOARD
-    return render_template_string("""
-        <h1>Student Dashboard</h1>
-        <h2>Welcome, {{ username }}!</h2>
-        <p>Your Role: Student</p>
-
-        <br>
-        <a href="/scan_qr">
-            <button>Scan QR Attendance</button>
-        </a>
-
-        <br><br>
-        <a href="/logout">Logout</a>
+        </div>
+    </body>
+    </html>
     """, username=session["username"])
 
 
@@ -979,33 +1169,45 @@ def classroom_report():
     cursor.close()
     connection.close()
 
+    
     return render_template_string("""
-        <h1>Classroom Report</h1>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Classroom Report</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    </head>
+    <body>
+        <div class="container">
+            <h1>Classroom Report</h1>
 
-        <table border="1" cellpadding="10">
-            <tr>
-                <th>Classroom ID</th>
-                <th>Classroom Name</th>
-                <th>Total Students</th>
-            </tr>
+            <table>
+                <tr>
+                    <th>Classroom ID</th>
+                    <th>Classroom Name</th>
+                    <th>Total Students</th>
+                </tr>
 
-            {% for classroom in classrooms %}
-            <tr>
-                <td>{{ classroom.id }}</td>
-                <td>{{ classroom.classroom_name }}</td>
-                <td>{{ classroom.total_students }}</td>
-            </tr>
-            {% endfor %}
-        </table>
+                {% for classroom in classrooms %}
+                <tr>
+                    <td>{{ classroom.id }}</td>
+                    <td>{{ classroom.classroom_name }}</td>
+                    <td>{{ classroom.total_students }}</td>
+                </tr>
+                {% endfor %}
+            </table>
 
-        {% if not classrooms %}
-            <p>No Classrooms Found.</p>
-        {% endif %}
+            {% if not classrooms %}
+                <p>No Classrooms Found.</p>
+            {% endif %}
 
-        <br><br>
-        <a href="/dashboard">Back to Dashboard</a>
+            <br><br>
+            <a href="/dashboard">Back to Dashboard</a>
+        </div>
+    </body>
+    </html>
     """, classrooms=classrooms)
-
 
 
 

@@ -1,0 +1,154 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f4f9f5;
+    color: #24352a;
+    min-height: 100vh;
+}
+
+h1, h2, h3 {
+    color: #176b3a;
+    margin-bottom: 15px;
+}
+
+a {
+    color: #168044;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+a:hover {
+    color: #0d542b;
+}
+
+button, input[type="submit"] {
+    background: #168044;
+    color: white;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+button:hover, input[type="submit"]:hover {
+    background: #0d542b;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0 16px;
+    border: 1px solid #cbdccf;
+    border-radius: 8px;
+    background: white;
+    color: #24352a;
+    font-size: 15px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+th {
+    background: #176b3a;
+    color: white;
+    padding: 13px;
+}
+
+td {
+    padding: 12px;
+    border-bottom: 1px solid #e3eee5;
+    text-align: center;
+}
+
+tr:hover {
+    background: #f0f8f1;
+}
+
+.container, .card {
+    background: white;
+    padding: 25px;
+    margin: 25px auto;
+    border-radius: 14px;
+    box-shadow: 0 4px 18px rgba(20, 80, 40, 0.08);
+    max-width: 1000px;
+}
+
+@media (max-width: 600px) {
+    .container, .card {
+        margin: 12px;
+        padding: 16px;
+    }
+
+    table {
+        font-size: 12px;
+    }
+}
+
+
+
+/* Mobile Responsive Design */
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    padding: 15px;
+}
+
+.container {
+    width: 95%;
+}
+
+table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+button {
+    max-width: 100%;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 5px;
+    }
+
+    .container {
+        width: 100%;
+        margin: 10px auto;
+        padding: 15px;
+    }
+
+    h1 {
+        font-size: 24px;
+    }
+
+    h2 {
+        font-size: 20px;
+    }
+
+    input, select, button {
+        width: 100%;
+    }
+}
