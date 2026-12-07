@@ -5,7 +5,11 @@ import os
 import qrcode
 import uuid
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from werkzeug.security import generate_password_hash, check_password_hash
+
+def get_ist_time():
+    return datetime.now(ZoneInfo("Asia/Kolkata"))
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "local-development-key-change-later")
@@ -581,7 +585,7 @@ def generate_qr():
 
     if request.method == "POST":
         session_id = str(uuid.uuid4())
-        created_at = datetime.now()
+        created_at = get_ist_time().replace(tzinfo=None)
         expires_at = created_at + timedelta(minutes=2)
 
         connection = get_db()
@@ -751,7 +755,7 @@ def teacher_generate_qr():
             message = "Please select a valid classroom."
         else:
             session_id = str(uuid.uuid4())
-            created_at = datetime.now()
+            created_at = get_ist_time().replace(tzinfo=None)
             expires_at = created_at + timedelta(minutes=2)
 
             cursor.execute("""
@@ -820,6 +824,7 @@ def teacher_generate_qr():
     </html>
     """, message=message, qr_image=qr_image, classrooms=classrooms)
 
+
 @app.route("/mark_attendance")
 def mark_attendance():
     if "user_id" not in session or session.get("role") != "student":
@@ -838,7 +843,7 @@ def mark_attendance():
             SELECT session_id, classroom_id, teacher_username
             FROM qr_sessions
             WHERE session_id = %s AND expires_at > %s
-        """, (session_id, datetime.now()))
+        """, (session_id, get_ist_time().replace(tzinfo=None)))
 
         qr_session = cursor.fetchone()
 
@@ -862,7 +867,7 @@ def mark_attendance():
         if student["classroom_id"] != qr_session["classroom_id"]:
             return "This QR Code belongs to another classroom!"
 
-        now = datetime.now()
+        now = get_ist_time().replace(tzinfo=None)
 
         cursor.execute("""
             INSERT INTO attendance
