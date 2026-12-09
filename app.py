@@ -967,7 +967,7 @@ def mark_attendance():
 
     try:
         cursor.execute("""
-            SELECT session_id, classroom_id, teacher_username
+            SELECT session_id, classroom_id, teacher_username,lecture_id
             FROM qr_sessions
             WHERE session_id = %s AND expires_at > %s
         """, (session_id, get_ist_time().replace(tzinfo=None)))
@@ -979,6 +979,9 @@ def mark_attendance():
 
         if not qr_session["classroom_id"]:
             return "Invalid Classroom QR Code!"
+            
+        if not qr_session["lecture_id"]:
+            return "Invalid Lecture QR Code!"   
 
         cursor.execute("""
             SELECT id, classroom_id
@@ -994,30 +997,35 @@ def mark_attendance():
         if student["classroom_id"] != qr_session["classroom_id"]:
             return "This QR Code belongs to another classroom!"
 
-        # Check today's attendance
-        today = get_ist_time().date()
+        # Check attendance for this lecture
+cursor.execute("""
+    SELECT id FROM attendance
+    WHERE student_id = %s
+    AND lecture_id = %s
+    LIMIT 1
+""", (student["id"], qr_session["lecture_id"]))
 
-        cursor.execute("""
-            SELECT id FROM attendance
-            WHERE student_id = %s
-            AND attendance_date = %s
-            LIMIT 1
-        """, (student["id"], today))
-
-        if cursor.fetchone():
-            return "Attendance Already Marked Today!"
+if cursor.fetchone():
+    return "Attendance Already Marked for This Lecture!"
 
         # Insert attendance
-        now = get_ist_time().replace(tzinfo=None)
+       now = get_ist_time().replace(tzinfo=None)
 
-        cursor.execute("""
-            INSERT INTO attendance
-            (student_id, session_id, attendance_date, attendance_time)
-            VALUES (%s, %s, %s, %s)
-        """, (student["id"], session_id, now.date(), now.time()))
+cursor.execute("""
+    INSERT INTO attendance
+    (student_id, session_id, lecture_id,
+     attendance_date, attendance_time)
+    VALUES (%s, %s, %s, %s, %s)
+""", (
+    student["id"],
+    session_id,
+    qr_session["lecture_id"],
+    now.date(),
+    now.time()
+))
 
-        connection.commit()
-        return "Attendance Marked Successfully!"
+connection.commit()
+return "Attendance Marked Successfully!"
 
     except pymysql.err.IntegrityError:
         connection.rollback()
