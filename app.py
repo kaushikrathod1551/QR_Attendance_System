@@ -99,6 +99,19 @@ def create_tables():
         FOREIGN KEY (classroom_id) REFERENCES classrooms(id)
     )
 """)
+    
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS lectures (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            lecture_name VARCHAR(100) NOT NULL,
+            classroom_id INT NOT NULL,
+            teacher_username VARCHAR(100) NOT NULL,
+            lecture_date DATE NOT NULL,
+            created_at DATETIME NOT NULL,
+            FOREIGN KEY (classroom_id) REFERENCES classrooms(id)
+        )
+    """)
+    
     # Add missing columns to existing students table
     cursor.execute("SHOW COLUMNS FROM students LIKE 'classroom_id'")
     if not cursor.fetchone():
@@ -120,6 +133,19 @@ def create_tables():
             ALTER TABLE qr_sessions
             ADD COLUMN teacher_username VARCHAR(100) NULL
         """)
+    
+    cursor.execute("SHOW COLUMNS FROM qr_sessions LIKE 'lecture_id'")
+    if not cursor.fetchone():
+        cursor.execute("""
+            ALTER TABLE qr_sessions
+            ADD COLUMN lecture_id INT NULL
+        """)
+    cursor.execute("SHOW COLUMNS FROM attendance LIKE 'lecture_id'")
+    if not cursor.fetchone():
+        cursor.execute("""
+            ALTER TABLE attendance
+            ADD COLUMN lecture_id INT NULL
+        """)        
 
     
     cursor.execute(
@@ -724,6 +750,7 @@ def teacher_attendance_report():
 
 
 
+
 @app.route("/teacher_generate_qr", methods=["GET", "POST"])
 def teacher_generate_qr():
     if "user_id" not in session or session.get("role") != "teacher":
@@ -739,82 +766,180 @@ def teacher_generate_qr():
     """)
     classrooms = cursor.fetchall()
 
+    cursor.execute("""
+        SELECT id, lecture_name, classroom_id, lecture_date
+        FROM lectures
+        WHERE teacher_username = %s
+        ORDER BY id DESC
+    """, (session["username"],))
+    lectures = cursor.fetchall()
+
     message = ""
     qr_image = ""
 
     if request.method == "POST":
-        classroom_id = request.form.get("classroom_id")
+        action = request.form.get("action")
+        created_at = get_ist_time().replace(tzinfo=None)
+        expires_at = created_at + timedelta(minutes=2)
 
-        cursor.execute(
-            "SELECT id FROM classrooms WHERE id = %s",
-            (classroom_id,)
-        )
-        classroom = cursor.fetchone()
-
-        if not classroom:
-            message = "Please select a valid classroom."
-        else:
-            session_id = str(uuid.uuid4())
-            created_at = get_ist_time().replace(tzinfo=None)
-            expires_at = created_at + timedelta(minutes=2)
+        if action == "new_lecture":
+            classroom_id = request.form.get("classroom_id")
+            lecture_name = request.form.get("lecture_name", "").strip()
 
             cursor.execute("""
-                INSERT INTO qr_sessions
-                (session_id, created_at, expires_at, classroom_id, teacher_username)
-                VALUES (%s, %s, %s, %s, %s)
-            """, (
-                session_id,
-                created_at,
-                expires_at,
-                classroom_id,
-                session["username"]
-            ))
-            connection.commit()
+                SELECT id FROM classrooms WHERE id = %s
+            """, (classroom_id,))
+            classroom = cursor.fetchone()
 
-            qr = qrcode.make(session_id)
-            os.makedirs("static", exist_ok=True)
-            filename = f"static/teacher_qr_{session_id}.png"
-            qr.save(filename)
-            qr_image = "/" + filename
-            message = "Classroom Attendance QR Generated!"
+            if not classroom or not lecture_name:
+                message = "Please select classroom and enter lecture name."
+            else:
+                cursor.execute("""
+                    INSERT INTO lectures
+                    (lecture_name, classroom_id, teacher_username,
+                     lecture_date, created_at)
+                    VALUES (%s, %s, %s, %s, %s)
+                """, (
+                    lecture_name,
+                    classroom_id,
+                    session["username"],
+                    created_at.date(),
+                    created_at
+                ))
+
+                lecture_id = cursor.lastrowid
+                session_id = str(uuid.uuid4())
+
+                cursor.execute("""
+                    INSERT INTO qr_sessions
+                    (session_id, created_at, expires_at,
+                     classroom_id, teacher_username, lecture_id)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                """, (
+                    session_id,
+                    created_at,
+                    expires_at,
+                    classroom_id,
+                    session["username"],
+                    lecture_id
+                ))
+
+                connection.commit()
+
+                qr = qrcode.make(session_id)
+                os.makedirs("static", exist_ok=True)
+                filename = f"static/teacher_qr_{session_id}.png"
+                qr.save(filename)
+
+                qr_image = "/" + filename
+                message = "New Lecture Started! QR Generated."
+
+        elif action == "regenerate_qr":
+            lecture_id = request.form.get("lecture_id")
+
+            cursor.execute("""
+                SELECT id, classroom_id
+                FROM lectures
+                WHERE id = %s AND teacher_username = %s
+            """, (lecture_id, session["username"]))
+
+            lecture = cursor.fetchone()
+
+            if not lecture:
+                message = "Please select a valid lecture."
+            else:
+                session_id = str(uuid.uuid4())
+
+                cursor.execute("""
+                    INSERT INTO qr_sessions
+                    (session_id, created_at, expires_at,
+                     classroom_id, teacher_username, lecture_id)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                """, (
+                    session_id,
+                    created_at,
+                    expires_at,
+                    lecture["classroom_id"],
+                    session["username"],
+                    lecture["id"]
+                ))
+
+                connection.commit()
+
+                qr = qrcode.make(session_id)
+                os.makedirs("static", exist_ok=True)
+                filename = f"static/teacher_qr_{session_id}.png"
+                qr.save(filename)
+
+                qr_image = "/" + filename
+                message = "New QR Generated for Existing Lecture!"
 
     cursor.close()
     connection.close()
 
-    
     return render_template_string("""
     <!DOCTYPE html>
     <html>
     <head>
-        <title>Generate Attendance QR</title>
+        <title>Teacher Lecture QR</title>
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+        <link rel="stylesheet"
+              href="{{ url_for('static', filename='style.css') }}">
     </head>
     <body>
         <div class="container">
-            <h1>Start Classroom Attendance</h1>
+            <h1>Teacher Lecture Attendance</h1>
 
             <p style="color:green;">{{ message }}</p>
 
-            <form method="POST">
-                <label>Select Classroom:</label>
+            <h2>Start New Lecture</h2>
 
+            <form method="POST">
+                <input type="hidden" name="action" value="new_lecture">
+
+                <label>Select Classroom:</label>
                 <select name="classroom_id" required>
                     <option value="">Select Classroom</option>
                     {% for room in classrooms %}
-                        <option value="{{ room.id }}">
-                            {{ room.classroom_name }}
-                        </option>
+                    <option value="{{ room.id }}">
+                        {{ room.classroom_name }}
+                    </option>
                     {% endfor %}
                 </select>
 
-                <button type="submit">Generate QR Code</button>
+                <label>Lecture Name:</label>
+                <input type="text" name="lecture_name"
+                       placeholder="Example: Python" required>
+
+                <button type="submit">Start New Lecture & Generate QR</button>
+            </form>
+
+            <hr>
+
+            <h2>Generate QR for Existing Lecture</h2>
+
+            <form method="POST">
+                <input type="hidden" name="action" value="regenerate_qr">
+
+                <label>Select Existing Lecture:</label>
+                <select name="lecture_id" required>
+                    <option value="">Select Lecture</option>
+                    {% for lecture in lectures %}
+                    <option value="{{ lecture.id }}">
+                        {{ lecture.lecture_name }}
+                        ({{ lecture.lecture_date }})
+                    </option>
+                    {% endfor %}
+                </select>
+
+                <button type="submit">Regenerate QR</button>
             </form>
 
             {% if qr_image %}
                 <br>
                 <h2>Your Attendance QR Code</h2>
-                <img src="{{ qr_image }}" width="250" alt="Attendance QR Code">
+                <img src="{{ qr_image }}" width="250"
+                     alt="Attendance QR Code">
             {% endif %}
 
             <br><br>
@@ -822,7 +947,9 @@ def teacher_generate_qr():
         </div>
     </body>
     </html>
-    """, message=message, qr_image=qr_image, classrooms=classrooms)
+    """, message=message, qr_image=qr_image,
+       classrooms=classrooms, lectures=lectures)
+
 
 
 @app.route("/mark_attendance")
@@ -867,6 +994,20 @@ def mark_attendance():
         if student["classroom_id"] != qr_session["classroom_id"]:
             return "This QR Code belongs to another classroom!"
 
+        # Check today's attendance
+        today = get_ist_time().date()
+
+        cursor.execute("""
+            SELECT id FROM attendance
+            WHERE student_id = %s
+            AND attendance_date = %s
+            LIMIT 1
+        """, (student["id"], today))
+
+        if cursor.fetchone():
+            return "Attendance Already Marked Today!"
+
+        # Insert attendance
         now = get_ist_time().replace(tzinfo=None)
 
         cursor.execute("""
@@ -885,6 +1026,7 @@ def mark_attendance():
     finally:
         cursor.close()
         connection.close()
+
 
 
 
