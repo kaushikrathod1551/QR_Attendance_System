@@ -975,16 +975,22 @@ def mark_attendance():
         now = get_ist_time().replace(tzinfo=None)
 
         cursor.execute("""
-            SELECT id FROM attendance
-            WHERE student_id = %s
-            AND lecture_id = %s
-            AND attendance_date = %s
+            SELECT a.id
+            FROM attendance a
+            JOIN lectures l ON a.lecture_id = l.id
+            WHERE a.student_id = %s
+            AND l.lecture_name = (
+            SELECT lecture_name
+            FROM lectures
+            WHERE id = %s
+            )
+            AND a.attendance_date = %s
             LIMIT 1
-            """, (
+        """, (
             student["id"],
             qr_session["lecture_id"],
-             now.date()
-            ))
+            now.date()
+        ))
 
         if cursor.fetchone():
             return "Attendance Already Marked for This Lecture!"
