@@ -972,12 +972,19 @@ def mark_attendance():
             return "This QR Code belongs to another classroom!"
 
         # Check attendance for this lecture
+        now = get_ist_time().replace(tzinfo=None)
+
         cursor.execute("""
             SELECT id FROM attendance
             WHERE student_id = %s
             AND lecture_id = %s
+            AND attendance_date = %s
             LIMIT 1
-        """, (student["id"], qr_session["lecture_id"]))
+            """, (
+            student["id"],
+            qr_session["lecture_id"],
+             now.date()
+            ))
 
         if cursor.fetchone():
             return "Attendance Already Marked for This Lecture!"
