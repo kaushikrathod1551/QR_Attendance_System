@@ -1,15 +1,22 @@
 
+
 <!DOCTYPE html>
 <html>
 <head>
     <title>QR Attendance Scanner</title>
+
     <meta name="viewport" content="width=device-width, initial-scale=1">
+
     <script src="https://unpkg.com/html5-qrcode"></script>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
 </head>
+
 <body style="text-align:center; font-family:Arial;">
 
     <h2>QR Code Attendance Scanner</h2>
+
     <p>Scan your Attendance QR Code</p>
 
     <div id="reader" style="width:300px; margin:auto;"></div>
@@ -17,21 +24,49 @@
     <p id="result"></p>
 
     <script>
-        function onScanSuccess(decodedText) {
-            document.getElementById("result").innerHTML =
-                "QR Code Scanned Successfully!";
 
-            window.location.href =
-                "/mark_attendance?session_id=" +
-                encodeURIComponent(decodedText);
-        }
+        let isProcessing = false;
 
         const scanner = new Html5QrcodeScanner(
             "reader",
-            { fps: 10, qrbox: 250 }
+            {
+                fps: 10,
+                qrbox: 250
+            }
         );
 
+        function onScanSuccess(decodedText) {
+
+            // Prevent multiple QR scan requests
+            if (isProcessing) {
+                return;
+            }
+
+            isProcessing = true;
+
+            document.getElementById("result").innerHTML =
+                "QR Code Scanned Successfully! Please wait...";
+
+            // Stop scanner after first successful scan
+            scanner.clear().then(() => {
+
+                window.location.href =
+                    "/mark_attendance?session_id=" +
+                    encodeURIComponent(decodedText);
+
+            }).catch((error) => {
+
+                console.error("Scanner stop error:", error);
+
+                window.location.href =
+                    "/mark_attendance?session_id=" +
+                    encodeURIComponent(decodedText);
+
+            });
+        }
+
         scanner.render(onScanSuccess);
+
     </script>
 
 </body>
