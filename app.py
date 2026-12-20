@@ -756,6 +756,7 @@ def teacher_attendance_report():
 
 
 
+
 @app.route("/teacher_generate_qr", methods=["GET", "POST"])
 def teacher_generate_qr():
     if "user_id" not in session or session.get("role") != "teacher":
@@ -771,121 +772,77 @@ def teacher_generate_qr():
     """)
     classrooms = cursor.fetchall()
 
-    cursor.execute("""
-        SELECT id, lecture_name, classroom_id, lecture_date
-        FROM lectures
-        WHERE teacher_username = %s
-        ORDER BY id DESC
-    """, (session["username"],))
-    lectures = cursor.fetchall()
-
     message = ""
     qr_image = ""
-    
+
     allowed_lecture_names = [
-    "Java",
-    "Python",
-    "CNS",
-    "AI & ML",
-    "DM"
+        "Java",
+        "Python",
+        "CNS",
+        "AI & ML",
+        "DM"
     ]
 
     if request.method == "POST":
-        action = request.form.get("action")
         created_at = get_ist_time().replace(tzinfo=None)
         expires_at = created_at + timedelta(minutes=2)
 
-        if action == "new_lecture":
-            classroom_id = request.form.get("classroom_id")
-            lecture_name = request.form.get("lecture_name", "").strip()
+        classroom_id = request.form.get("classroom_id")
+        lecture_name = request.form.get("lecture_name", "").strip()
+
+        cursor.execute("""
+            SELECT id FROM classrooms
+            WHERE id = %s
+        """, (classroom_id,))
+
+        classroom = cursor.fetchone()
+
+        if not classroom or lecture_name not in allowed_lecture_names:
+            message = "Please select a valid classroom and lecture name."
+
+        else:
+            cursor.execute("""
+                INSERT INTO lectures
+                (lecture_name, classroom_id, teacher_username,
+                 lecture_date, created_at)
+                VALUES (%s, %s, %s, %s, %s)
+            """, (
+                lecture_name,
+                classroom_id,
+                session["username"],
+                created_at.date(),
+                created_at
+            ))
+
+            lecture_id = cursor.lastrowid
+            session_id = str(uuid.uuid4())
 
             cursor.execute("""
-                SELECT id FROM classrooms WHERE id = %s
-            """, (classroom_id,))
-            classroom = cursor.fetchone()
+                INSERT INTO qr_sessions
+                (session_id, created_at, expires_at,
+                 classroom_id, teacher_username, lecture_id)
+                VALUES (%s, %s, %s, %s, %s, %s)
+            """, (
+                session_id,
+                created_at,
+                expires_at,
+                classroom_id,
+                session["username"],
+                lecture_id
+            ))
 
-            if not classroom or lecture_name not in allowed_lecture_names:
-                message = "Please select a valid classroom and lecture name."
-            else:
-                cursor.execute("""
-                    INSERT INTO lectures
-                    (lecture_name, classroom_id, teacher_username,
-                     lecture_date, created_at)
-                    VALUES (%s, %s, %s, %s, %s)
-                """, (
-                    lecture_name,
-                    classroom_id,
-                    session["username"],
-                    created_at.date(),
-                    created_at
-                ))
+            connection.commit()
 
-                lecture_id = cursor.lastrowid
-                session_id = str(uuid.uuid4())
+            qr = qrcode.make(session_id)
 
-                cursor.execute("""
-                    INSERT INTO qr_sessions
-                    (session_id, created_at, expires_at,
-                     classroom_id, teacher_username, lecture_id)
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                """, (
-                    session_id,
-                    created_at,
-                    expires_at,
-                    classroom_id,
-                    session["username"],
-                    lecture_id
-                ))
+            os.makedirs("static", exist_ok=True)
 
-                connection.commit()
+            filename = f"static/teacher_qr_{session_id}.png"
+            qr.save(filename)
 
-                qr = qrcode.make(session_id)
-                os.makedirs("static", exist_ok=True)
-                filename = f"static/teacher_qr_{session_id}.png"
-                qr.save(filename)
+            qr_image = "/" + filename
 
-                qr_image = "/" + filename
-                message = "New Lecture Started! QR Generated."
-
-        elif action == "regenerate_qr":
-            lecture_id = request.form.get("lecture_id")
-
-            cursor.execute("""
-                SELECT id, classroom_id
-                FROM lectures
-                WHERE id = %s AND teacher_username = %s
-            """, (lecture_id, session["username"]))
-
-            lecture = cursor.fetchone()
-
-            if not lecture:
-                message = "Please select a valid lecture."
-            else:
-                session_id = str(uuid.uuid4())
-
-                cursor.execute("""
-                    INSERT INTO qr_sessions
-                    (session_id, created_at, expires_at,
-                     classroom_id, teacher_username, lecture_id)
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                """, (
-                    session_id,
-                    created_at,
-                    expires_at,
-                    lecture["classroom_id"],
-                    session["username"],
-                    lecture["id"]
-                ))
-
-                connection.commit()
-
-                qr = qrcode.make(session_id)
-                os.makedirs("static", exist_ok=True)
-                filename = f"static/teacher_qr_{session_id}.png"
-                qr.save(filename)
-
-                qr_image = "/" + filename
-                message = "New QR Generated for Existing Lecture!"
+            message = "New Lecture Started! QR Generated."
 
     cursor.close()
     connection.close()
@@ -895,12 +852,17 @@ def teacher_generate_qr():
     <html>
     <head>
         <title>Teacher Lecture QR</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <meta name="viewport"
+              content="width=device-width, initial-scale=1">
+
         <link rel="stylesheet"
               href="{{ url_for('static', filename='style.css') }}">
     </head>
+
     <body>
         <div class="container">
+
             <h1>Teacher Lecture Attendance</h1>
 
             <p style="color:green;">{{ message }}</p>
@@ -908,11 +870,12 @@ def teacher_generate_qr():
             <h2>Start New Lecture</h2>
 
             <form method="POST">
-                <input type="hidden" name="action" value="new_lecture">
 
                 <label>Select Classroom:</label>
+
                 <select name="classroom_id" required>
                     <option value="">Select Classroom</option>
+
                     {% for room in classrooms %}
                     <option value="{{ room.id }}">
                         {{ room.classroom_name }}
@@ -921,53 +884,43 @@ def teacher_generate_qr():
                 </select>
 
                 <label>Lecture Name:</label>
-                    <select name="lecture_name" required>
-                        <option value="">Select Lecture Name</option>
-                        <option value="Java">Java</option>
-                        <option value="Python">Python</option>
-                        <option value="CNS">CNS</option>
-                        <option value="AI & ML">AI & ML</option>
-                        <option value="DM">DM</option>
-                    </select>
 
-                <button type="submit">Start New Lecture & Generate QR</button>
-            </form>
-
-            <hr>
-
-            <h2>Generate QR for Existing Lecture</h2>
-
-            <form method="POST">
-                <input type="hidden" name="action" value="regenerate_qr">
-
-                <label>Select Existing Lecture:</label>
-                <select name="lecture_id" required>
-                    <option value="">Select Lecture</option>
-                    {% for lecture in lectures %}
-                    <option value="{{ lecture.id }}">
-                        {{ lecture.lecture_name }}
-                        ({{ lecture.lecture_date }})
-                    </option>
-                    {% endfor %}
+                <select name="lecture_name" required>
+                    <option value="">Select Lecture Name</option>
+                    <option value="Java">Java</option>
+                    <option value="Python">Python</option>
+                    <option value="CNS">CNS</option>
+                    <option value="AI & ML">AI & ML</option>
+                    <option value="DM">DM</option>
                 </select>
 
-                <button type="submit">Regenerate QR</button>
+                <button type="submit">
+                    Start New Lecture & Generate QR
+                </button>
+
             </form>
 
             {% if qr_image %}
                 <br>
+
                 <h2>Your Attendance QR Code</h2>
-                <img src="{{ qr_image }}" width="250"
+
+                <img src="{{ qr_image }}"
+                     width="250"
                      alt="Attendance QR Code">
             {% endif %}
 
             <br><br>
+
             <a href="/dashboard">Back to Dashboard</a>
+
         </div>
     </body>
     </html>
-    """, message=message, qr_image=qr_image,
-       classrooms=classrooms, lectures=lectures)
+    """,
+    message=message,
+    qr_image=qr_image,
+    classrooms=classrooms)
 
 
 
