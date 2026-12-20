@@ -781,6 +781,14 @@ def teacher_generate_qr():
 
     message = ""
     qr_image = ""
+    
+    allowed_lecture_names = [
+    "Java",
+    "Python",
+    "CNS",
+    "AI & ML",
+    "DM"
+    ]
 
     if request.method == "POST":
         action = request.form.get("action")
@@ -796,8 +804,8 @@ def teacher_generate_qr():
             """, (classroom_id,))
             classroom = cursor.fetchone()
 
-            if not classroom or not lecture_name:
-                message = "Please select classroom and enter lecture name."
+            if not classroom or lecture_name not in allowed_lecture_names:
+                message = "Please select a valid classroom and lecture name."
             else:
                 cursor.execute("""
                     INSERT INTO lectures
@@ -913,8 +921,14 @@ def teacher_generate_qr():
                 </select>
 
                 <label>Lecture Name:</label>
-                <input type="text" name="lecture_name"
-                       placeholder="Example: Python" required>
+                    <select name="lecture_name" required>
+                        <option value="">Select Lecture Name</option>
+                        <option value="Java">Java</option>
+                        <option value="Python">Python</option>
+                        <option value="CNS">CNS</option>
+                        <option value="AI & ML">AI & ML</option>
+                        <option value="DM">DM</option>
+                    </select>
 
                 <button type="submit">Start New Lecture & Generate QR</button>
             </form>
