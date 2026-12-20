@@ -684,16 +684,18 @@ def teacher_attendance_report():
     cursor = connection.cursor()
 
     cursor.execute("""
-        SELECT
+               SELECT
             s.student_name,
             s.enrollment,
             c.classroom_name,
+            l.lecture_name,
             a.attendance_date,
             a.attendance_time
         FROM attendance a
         JOIN students s ON a.student_id = s.id
         JOIN qr_sessions q ON a.session_id = q.session_id
         JOIN classrooms c ON q.classroom_id = c.id
+        LEFT JOIN lectures l ON a.lecture_id = l.id
         WHERE q.teacher_username = %s
         ORDER BY a.attendance_date DESC, a.attendance_time DESC
     """, (session["username"],))
@@ -721,8 +723,10 @@ def teacher_attendance_report():
                     <th>Student Name</th>
                     <th>Enrollment</th>
                     <th>Classroom</th>
+                    <th>Lecture Name</th>
                     <th>Date</th>
                     <th>Time</th>
+                    
                 </tr>
 
                 {% for record in records %}
@@ -730,6 +734,7 @@ def teacher_attendance_report():
                     <td>{{ record.student_name }}</td>
                     <td>{{ record.enrollment }}</td>
                     <td>{{ record.classroom_name }}</td>
+                    <td>{{ record.lecture_name or 'N/A' }}</td>
                     <td>{{ record.attendance_date }}</td>
                     <td>{{ record.attendance_time }}</td>
                 </tr>
